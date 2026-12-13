@@ -95,7 +95,7 @@ async function installBoot(
       await fs.chmod(path.join(binDir, `boot`), '0755')
     }
 
-    let env: {[key: string]: string} = {}
+    let env: {[key: string]: string}
     if (version === 'latest') {
       env = {
         BOOT_HOME: path.join(destinationFolder, 'boot')

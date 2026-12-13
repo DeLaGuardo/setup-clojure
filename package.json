@@ -27,7 +27,7 @@
   "author": "DeLaGuardo",
   "license": "MIT",
   "dependencies": {
-    "@actions/cache": "^5.0.5",
+    "@actions/cache": "^5.3.0",
     "@actions/core": "^2.0.3",
     "@actions/exec": "^2.0.0",
     "@actions/http-client": "^3.0.2",
@@ -35,23 +35,17 @@
     "@actions/tool-cache": "^3.0.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.5",
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
-    "@types/node": "^25.9.1",
-    "@types/semver": "^7.7.1",
-    "@typescript-eslint/parser": "^8.59.4",
-    "@vercel/ncc": "^0.38.4",
-    "eslint": "^9.39.4",
-    "eslint-plugin-github": "^6.0.0",
-    "eslint-plugin-jest": "^29.15.2",
-    "globals": "^17.6.0",
-    "jest": "^30.4.2",
-    "jest-circus": "^30.4.2",
-    "js-yaml": "^4.1.1",
-    "prettier": "3.8.3",
-    "ts-jest": "^29.4.10",
+    "@types/node": "^26.6.12",
+    "@vercel/ncc": "^0.45.1",
+    "eslint": "^10.17.0",
+    "jest": "^30.5.2",
+    "jest-circus": "^30.5.2",
+    "npm-check-updates": "^22.2.9",
+    "prettier": "3.10.2",
+    "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.4"
+    "typescript-eslint": "^8.75.0"
   }
 }
