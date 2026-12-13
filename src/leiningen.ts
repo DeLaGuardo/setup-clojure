@@ -51,9 +51,60 @@ async function downloadStandaloneJar(
   }
 }
 
+const CODEBERG_SCRIPT_VERSION = '2.13.0'
+
+function binScriptUrl(
+  version: string,
+  file: string,
+  useCodeberg: boolean
+): string {
+  return useCodeberg
+    ? `https://codeberg.org/api/v1/repos/leiningen/leiningen/raw/bin/${file}?ref=${version}`
+    : `https://raw.githubusercontent.com/technomancy/leiningen/${version}/bin/${file}`
+}
+
+const LEIN_VERSION_PATTERN = /LEIN_VERSION\s*=\s*["']?([^"'\s]+)/
+
+async function verifyBinScriptVersion(
+  scriptPath: string,
+  url: string,
+  version: string
+): Promise<void> {
+  const content = await fs.readFile(scriptPath, 'utf8')
+  const scriptVersion = LEIN_VERSION_PATTERN.exec(content)?.[1]
+
+  if (scriptVersion === undefined) {
+    core.debug(`No LEIN_VERSION found in ${url}, skipping version check`)
+    return
+  }
+
+  if (scriptVersion !== version) {
+    throw new Error(
+      `Leiningen launcher script downloaded from ${url} is for version ${scriptVersion}, but version ${version} was requested`
+    )
+  }
+}
+
+async function downloadBinScript(
+  version: string,
+  file: string,
+  useCodeberg: boolean,
+  auth?: string
+): Promise<string> {
+  const url = binScriptUrl(version, file, useCodeberg)
+  const scriptPath = await tc.downloadTool(
+    url,
+    path.join(utils.getTempDir(), file),
+    auth
+  )
+  await verifyBinScriptVersion(scriptPath, url, version)
+  return scriptPath
+}
+
 export async function setup(
   version: string,
-  githubAuth?: string
+  githubAuth?: string,
+  codebergAuth?: string
 ): Promise<void> {
   let toolPath = tc.find(
     identifier,
@@ -68,28 +119,27 @@ export async function setup(
     const resolvedVersion =
       version === 'latest' ? await getLatestVersion(githubAuth) : version
 
+    const useCodeberg = utils.versionGte(
+      resolvedVersion,
+      CODEBERG_SCRIPT_VERSION
+    )
+    const binAuth = useCodeberg ? codebergAuth : githubAuth
+
     const binScripts = []
     if (utils.isWindows()) {
       for (const ext of ['ps1', 'bat']) {
         binScripts.push(
-          await tc.downloadTool(
-            `https://raw.githubusercontent.com/technomancy/leiningen/${
-              version === 'latest' ? 'stable' : version
-            }/bin/lein.${ext}`,
-            path.join(utils.getTempDir(), `lein.${ext}`),
-            githubAuth
+          await downloadBinScript(
+            resolvedVersion,
+            `lein.${ext}`,
+            useCodeberg,
+            binAuth
           )
         )
       }
     } else {
       binScripts.push(
-        await tc.downloadTool(
-          `https://raw.githubusercontent.com/technomancy/leiningen/${
-            version === 'latest' ? 'stable' : version
-          }/bin/lein`,
-          path.join(utils.getTempDir(), 'lein'),
-          githubAuth
-        )
+        await downloadBinScript(resolvedVersion, 'lein', useCodeberg, binAuth)
       )
     }
 

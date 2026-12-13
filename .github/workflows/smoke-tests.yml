@@ -22,8 +22,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install clojure tools-deps
         uses: ./
@@ -50,8 +50,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install Clojure CLI
         uses: ./
@@ -78,8 +78,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install Clojure CLI
         uses: ./
@@ -95,6 +95,11 @@ jobs:
         os:
           - ubuntu-latest
           # - macOS-latest
+        lein:
+          - version: 2.9.1
+            java: '8'
+          - version: 2.13.1
+            java: '21'
 
     runs-on: ${{ matrix.os }}
 
@@ -105,13 +110,13 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: ${{ matrix.lein.java }}
 
       - name: Install leiningen
         uses: ./
         with:
-          lein: 2.9.1
+          lein: ${{ matrix.lein.version }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check leiningen version
@@ -161,8 +166,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "11"
+          distribution: 'zulu'
+          java-version: '11'
 
       - name: Install boot
         uses: ./
@@ -190,8 +195,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install babashka
         uses: ./
@@ -236,8 +241,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install clj-kondo
         uses: ./
@@ -265,8 +270,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install cljfmt
         uses: ./
@@ -293,8 +298,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install cljstyle
         uses: ./
@@ -322,8 +327,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install zprint
         uses: ./
@@ -344,8 +349,8 @@ jobs:
       - name: Prepare java
         uses: actions/setup-java@v3
         with:
-          distribution: "zulu"
-          java-version: "8"
+          distribution: 'zulu'
+          java-version: '8'
 
       - name: Install all the tools
         uses: ./

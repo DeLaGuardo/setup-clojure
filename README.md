@@ -105,6 +105,8 @@ jobs:
 
 On Linux amd64 the action installs the dynamic babashka build on glibc and the static build on musl.
 
+For Leiningen 2.13.0 and newer the `lein` launcher scripts are downloaded from [Codeberg](https://codeberg.org/leiningen/leiningen), where Leiningen is now developed; the JAR still comes from GitHub releases. If these downloads get rate limited, pass a Codeberg API token as the optional `codeberg-token` input. The GitHub token is never sent to Codeberg.
+
 For more application cases please check [Smoke Test Workflow file](https://github.com/DeLaGuardo/setup-clojure/blob/main/.github/workflows/smoke-tests.yml)
 
 # Versioning

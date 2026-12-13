@@ -72,6 +72,14 @@ describe('leiningen tests', () => {
 
     await leiningen.setup('2.9.1')
 
+    // Versions before 2.13.0 fetch the lein script from GitHub raw
+    expect(tc.downloadTool).toHaveBeenNthCalledWith(
+      1,
+      'https://raw.githubusercontent.com/technomancy/leiningen/2.9.1/bin/lein',
+      join(tempPath, 'lein'),
+      undefined
+    )
+
     // Verify JAR was downloaded from GitHub releases
     expect(tc.downloadTool).toHaveBeenCalledWith(
       'https://github.com/technomancy/leiningen/releases/download/2.9.1/leiningen-2.9.1-standalone.jar',
@@ -241,6 +249,110 @@ describe('leiningen tests', () => {
       join(tempPath, 'leiningen-2.9.1-standalone.zip'),
       undefined
     )
+  })
+
+  it('Fetches lein 2.13.0 script from the Codeberg API', async () => {
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    tc.downloadTool.mockResolvedValueOnce(jarDownloadPath)
+    fs.stat.mockResolvedValueOnce({isFile: () => true} as never)
+    tc.cacheDir.mockResolvedValueOnce(cachePath)
+
+    await leiningen.setup('2.13.0', 'Bearer gh', 'token cb')
+
+    // 2.13.0+ fetch the lein script from the Codeberg API with the codeberg auth
+    expect(tc.downloadTool).toHaveBeenNthCalledWith(
+      1,
+      'https://codeberg.org/api/v1/repos/leiningen/leiningen/raw/bin/lein?ref=2.13.0',
+      join(tempPath, 'lein'),
+      'token cb'
+    )
+
+    // JAR still comes from GitHub releases, using the github auth
+    expect(tc.downloadTool).toHaveBeenNthCalledWith(
+      2,
+      'https://github.com/technomancy/leiningen/releases/download/2.13.0/leiningen-2.13.0-standalone.jar',
+      join(tempPath, 'leiningen-2.13.0-standalone.jar'),
+      'Bearer gh'
+    )
+  })
+
+  it('Uses Codeberg for latest when it resolves to 2.13.0+', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue({tag_name: '2.13.0'})
+    })
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    tc.downloadTool.mockResolvedValueOnce(jarDownloadPath)
+    fs.stat.mockResolvedValueOnce({isFile: () => true} as never)
+    tc.cacheDir.mockResolvedValueOnce(cachePath)
+
+    await leiningen.setup('latest', 'Bearer gh', 'token cb')
+
+    expect(tc.downloadTool).toHaveBeenNthCalledWith(
+      1,
+      'https://codeberg.org/api/v1/repos/leiningen/leiningen/raw/bin/lein?ref=2.13.0',
+      join(tempPath, 'lein'),
+      'token cb'
+    )
+  })
+
+  it('Accepts a launcher script declaring the requested version', async () => {
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    tc.downloadTool.mockResolvedValueOnce(jarDownloadPath)
+    fs.readFile.mockResolvedValueOnce('export LEIN_VERSION="2.13.0"\n' as never)
+    fs.stat.mockResolvedValueOnce({isFile: () => true} as never)
+    tc.cacheDir.mockResolvedValueOnce(cachePath)
+
+    await leiningen.setup('2.13.0')
+
+    expect(fs.readFile).toHaveBeenCalledWith(downloadPath, 'utf8')
+    expect(tc.cacheDir).toHaveBeenCalledWith(
+      join(tempPath, 'temp_2000000000', 'leiningen'),
+      'Leiningen',
+      `2.13.0-${VERSION}`
+    )
+  })
+
+  it('Fails when the launcher script is for another version', async () => {
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    fs.readFile.mockResolvedValueOnce(
+      'export LEIN_VERSION="2.12.1-SNAPSHOT"\n' as never
+    )
+
+    await expect(leiningen.setup('2.13.0')).rejects.toThrow(
+      'Leiningen launcher script downloaded from https://codeberg.org/api/v1/repos/leiningen/leiningen/raw/bin/lein?ref=2.13.0 is for version 2.12.1-SNAPSHOT, but version 2.13.0 was requested'
+    )
+
+    // Fails before the JAR is downloaded or anything is cached
+    expect(tc.downloadTool).toHaveBeenCalledTimes(1)
+    expect(exec.exec).not.toHaveBeenCalled()
+    expect(tc.cacheDir).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'export LEIN_VERSION="2.9.1"',
+    'set LEIN_VERSION=2.9.1',
+    "    $env:LEIN_VERSION = '2.9.1'"
+  ])('Reads the script version from: %s', async line => {
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    fs.readFile.mockResolvedValueOnce(`rem header\r\n${line}\r\n` as never)
+
+    await expect(leiningen.setup('2.9.2')).rejects.toThrow(
+      'is for version 2.9.1, but version 2.9.2 was requested'
+    )
+  })
+
+  it('Skips the version check when the script declares no version', async () => {
+    tc.downloadTool.mockResolvedValueOnce(downloadPath)
+    tc.downloadTool.mockResolvedValueOnce(jarDownloadPath)
+    fs.readFile.mockResolvedValueOnce('#!/bin/sh\necho "lein"\n' as never)
+    fs.stat.mockResolvedValueOnce({isFile: () => true} as never)
+    tc.cacheDir.mockResolvedValueOnce(cachePath)
+
+    await leiningen.setup('2.9.1')
+
+    expect(tc.downloadTool).toHaveBeenCalledTimes(2)
+    expect(tc.cacheDir).toHaveBeenCalled()
   })
 
   it('Uses version of leiningen installed in cache', async () => {
