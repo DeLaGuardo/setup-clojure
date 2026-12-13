@@ -63,6 +63,44 @@ function binScriptUrl(
     : `https://raw.githubusercontent.com/technomancy/leiningen/${version}/bin/${file}`
 }
 
+const LEIN_VERSION_PATTERN = /LEIN_VERSION\s*=\s*["']?([^"'\s]+)/
+
+async function verifyBinScriptVersion(
+  scriptPath: string,
+  url: string,
+  version: string
+): Promise<void> {
+  const content = await fs.readFile(scriptPath, 'utf8')
+  const scriptVersion = LEIN_VERSION_PATTERN.exec(content)?.[1]
+
+  if (scriptVersion === undefined) {
+    core.debug(`No LEIN_VERSION found in ${url}, skipping version check`)
+    return
+  }
+
+  if (scriptVersion !== version) {
+    throw new Error(
+      `Leiningen launcher script downloaded from ${url} is for version ${scriptVersion}, but version ${version} was requested`
+    )
+  }
+}
+
+async function downloadBinScript(
+  version: string,
+  file: string,
+  useCodeberg: boolean,
+  auth?: string
+): Promise<string> {
+  const url = binScriptUrl(version, file, useCodeberg)
+  const scriptPath = await tc.downloadTool(
+    url,
+    path.join(utils.getTempDir(), file),
+    auth
+  )
+  await verifyBinScriptVersion(scriptPath, url, version)
+  return scriptPath
+}
+
 export async function setup(
   version: string,
   githubAuth?: string,
@@ -91,20 +129,17 @@ export async function setup(
     if (utils.isWindows()) {
       for (const ext of ['ps1', 'bat']) {
         binScripts.push(
-          await tc.downloadTool(
-            binScriptUrl(resolvedVersion, `lein.${ext}`, useCodeberg),
-            path.join(utils.getTempDir(), `lein.${ext}`),
+          await downloadBinScript(
+            resolvedVersion,
+            `lein.${ext}`,
+            useCodeberg,
             binAuth
           )
         )
       }
     } else {
       binScripts.push(
-        await tc.downloadTool(
-          binScriptUrl(resolvedVersion, 'lein', useCodeberg),
-          path.join(utils.getTempDir(), 'lein'),
-          binAuth
-        )
+        await downloadBinScript(resolvedVersion, 'lein', useCodeberg, binAuth)
       )
     }
 
