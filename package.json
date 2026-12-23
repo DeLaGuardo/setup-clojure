@@ -42,7 +42,7 @@
     "eslint": "^10.17.0",
     "jest": "^30.5.2",
     "jest-circus": "^30.5.2",
-    "npm-check-updates": "^22.2.9",
+    "npm-check-updates": "^23.1.0",
     "prettier": "3.10.2",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
